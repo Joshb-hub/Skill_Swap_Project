@@ -232,7 +232,7 @@ export default function ProfileDetailPage() {
 
             {activeTab === "reviews" && (
               <section className="profile-tab-section">
-                <div className="profile-section-heading"><div><h2>Reviews</h2><p>Feedback from completed skill exchanges.</p></div><span className="profile-review-average"><Star />{(profile.rating_average || 5).toFixed(1)} <small>({reviews.length})</small></span></div>
+                <div className="profile-section-heading"><div><h2>Reviews</h2><p>Feedback from completed skill exchanges.</p></div><span className="profile-review-average"><Star />{reviews.length ? (profile.rating_average ?? 0).toFixed(1) : "—"} <small>({reviews.length})</small></span></div>
                 {reviews.length ? <div className="profile-review-list">{reviews.map((review) => <article key={review.id}><Avatar src={review.reviewer_avatar} name={review.reviewer_name} size="sm" /><div className="profile-review-content"><div><strong>{review.reviewer_name}</strong><time>{new Date(review.created_at).toLocaleDateString()}</time></div><span className="profile-review-stars"><Star />{review.overall_rating.toFixed(1)}</span>{review.comment && <p>{review.comment}</p>}</div></article>)}</div> : <p className="profile-muted">No reviews submitted yet.</p>}
               </section>
             )}
