@@ -15,8 +15,8 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-if settings.DATABASE_URL:
-    config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+database_url = settings.effective_database_url
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
@@ -41,7 +41,7 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     connect_args = {}
-    if "sqlite" in settings.DATABASE_URL:
+    if "sqlite" in settings.effective_database_url:
         connect_args["check_same_thread"] = False
 
     connectable = async_engine_from_config(

@@ -1,8 +1,11 @@
+import logging
 from typing import AsyncGenerator
 from sqlalchemy import inspect, text
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import DeclarativeBase
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 # PostgreSQL is the target production database. SQLite remains as a permissive local fallback
 # when DATABASE_URL is not configured, which keeps the project runnable in development.
@@ -78,7 +81,15 @@ async def ensure_sqlite_schema_compatibility() -> None:
 
 
 async def init_db():
-    """Create tables on startup if they do not exist, then upgrade legacy SQLite schemas."""
+    """Create/upgrade local SQLite schemas; production schemas are managed by Alembic."""
+    is_local_sqlite = (
+        settings.ENVIRONMENT.lower() in {"development", "dev", "test"}
+        and "sqlite" in settings.effective_database_url
+    )
+    if not is_local_sqlite:
+        logger.info("Database schema is managed by Alembic; automatic create_all is disabled.")
+        return
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     await ensure_sqlite_schema_compatibility()

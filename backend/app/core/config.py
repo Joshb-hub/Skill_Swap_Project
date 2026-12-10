@@ -1,6 +1,9 @@
 from typing import List, Optional
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 import os
+
+DEVELOPMENT_SECRET_KEY = "skillswap-super-secret-development-key-change-in-production"
 
 
 class Settings(BaseSettings):
@@ -17,7 +20,7 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api"
 
     # Security
-    SECRET_KEY: str = "skillswap-super-secret-development-key-change-in-production"
+    SECRET_KEY: str = DEVELOPMENT_SECRET_KEY
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -53,6 +56,27 @@ class Settings(BaseSettings):
 
     FRONTEND_URL: str = "http://localhost:3000"
     LEGAL_POLICY_VERSION: str = "2026-11-08"
+
+    @model_validator(mode="after")
+    def validate_production_configuration(self) -> "Settings":
+        if self.ENVIRONMENT.lower() not in {"production", "prod"}:
+            return self
+
+        problems = []
+        if not self.DATABASE_URL.startswith("postgresql+asyncpg://"):
+            problems.append("DATABASE_URL must use postgresql+asyncpg in production")
+        if self.SECRET_KEY == DEVELOPMENT_SECRET_KEY or len(self.SECRET_KEY) < 32:
+            problems.append("SECRET_KEY must be a unique value of at least 32 characters")
+        if self.DEBUG:
+            problems.append("DEBUG must be false in production")
+
+        origins = self.cors_origins_list
+        if not origins or any(origin == "*" or not origin.startswith("https://") for origin in origins):
+            problems.append("CORS_ORIGINS must contain only explicit HTTPS origins in production")
+
+        if problems:
+            raise ValueError("Invalid production configuration: " + "; ".join(problems))
+        return self
 
 
 settings = Settings()
